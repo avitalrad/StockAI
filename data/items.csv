@@ -1,0 +1,41 @@
+sku,name,unit_cost,order_cost,holding_rate,lead_time_days
+SKU-001,Printer Paper,117.22,115.57,0.25,3
+SKU-002,Pens,68.64,174.9,0.21,9
+SKU-003,Pencils,129.5,155.04,0.27,3
+SKU-004,Notebooks,106.12,96.85,0.18,10
+SKU-005,Folders,18.66,174.84,0.15,10
+SKU-006,Binders,146.47,170.71,0.16,3
+SKU-007,Staplers,115.37,108.12,0.26,11
+SKU-008,Staples,118.98,93.25,0.22,7
+SKU-009,Paper Clips,23.58,152.37,0.17,12
+SKU-010,Highlighters,70.31,70.96,0.23,2
+SKU-011,Markers,58.77,79.99,0.17,4
+SKU-012,Erasers,139.38,51.1,0.25,8
+SKU-013,Scissors,98.36,168.04,0.22,4
+SKU-014,Glue Sticks,124.3,149.73,0.21,6
+SKU-015,Sticky Notes,69.3,155.77,0.2,10
+SKU-016,Envelopes,37.95,167.11,0.24,3
+SKU-017,Labels,85.41,118.84,0.2,10
+SKU-018,Toner,14.25,135.31,0.16,3
+SKU-019,Ink Cartridges,125.01,70.97,0.17,4
+SKU-020,Calculators,96.59,67.18,0.29,9
+SKU-021,Desk Organizers,114.92,150.26,0.29,12
+SKU-022,File Boxes,56.41,120.66,0.25,4
+SKU-023,Plastic Sleeves,145.75,134.79,0.19,5
+SKU-024,Correction Tape,134.5,164.75,0.3,14
+SKU-025,Rulers,117.87,145.21,0.27,14
+SKU-026,Tape Dispensers,33.22,133.04,0.26,9
+SKU-027,Adhesive Tape,72.67,133.88,0.22,7
+SKU-028,Whiteboard Markers,11.35,95.59,0.19,6
+SKU-029,Whiteboard Erasers,27.37,54.62,0.16,9
+SKU-030,USB Drives,104.04,115.51,0.29,9
+SKU-031,Mouse Pads,112.99,82.19,0.22,5
+SKU-032,Keyboards,145.29,111.28,0.18,2
+SKU-033,Computer Mice,52.24,178.01,0.2,3
+SKU-034,Batteries,58.72,85.09,0.24,14
+SKU-035,Clipboards,73.09,58.75,0.18,7
+SKU-036,Hole Punches,32.47,92.21,0.28,8
+SKU-037,Rubber Bands,23.84,94.04,0.26,8
+SKU-038,Cardboard Boxes,73.98,149.29,0.26,12
+SKU-039,Shipping Labels,37.9,133.55,0.21,2
+SKU-040,Packing Tape,102.12,167.58,0.24,3
