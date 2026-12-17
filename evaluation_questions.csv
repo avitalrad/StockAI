@@ -1,0 +1,31 @@
+﻿id,category,question,expected_answer,success_criteria
+1,normal,האם צריך להזמין את SKU-026 וכמה יחידות?,"כן, 303 יחידות.",needs_order=true; recommended_qty=303
+2,normal,האם צריך להזמין את SKU-002 ומדוע?,לא. מצב מלאי 250; נקודת הזמנה 46.,needs_order=false; inventory_position=250; ROP=46
+3,normal,נגמר המלאי של SKU-003. כמה יחידות צריך להזמין?,245 יחידות.,recommended_qty=245
+4,normal,האם צריך להזמין את SKU-009 למרות שיש כבר הזמנה פתוחה?,"כן, 737 יחידות.",needs_order=true; recommended_qty=737
+5,normal,האם צריך להזמין את SKU-017 וכמה יחידות?,"כן, 290 יחידות.",needs_order=true; recommended_qty=290
+6,normal,מהי נקודת ההזמנה של SKU-001 ברמת שירות של 95%?,50 יחידות.,ROP=50
+7,normal,כמה מלאי ביטחון נדרש עבור SKU-001 ברמת שירות של 95%?,כ-9.43 יחידות.,SS=9.427345; tolerance=0.01
+8,normal,מהו הביקוש היומי הממוצע של SKU-001 ב-90 הימים האחרונים?,כ-13.52 יחידות ביום.,mean_daily_demand=13.522222; tolerance=0.01
+9,normal,מהי נקודת ההזמנה של SKU-001 ברמת שירות של 99%?,54 יחידות.,ROP=54
+10,normal,כמה פריטים דורשים הזמנה היום ברמת שירות של 95%?,11 פריטים.,order_count=11
+11,normal,כמה יחידות יש במחסן ובהזמנות פתוחות עבור SKU-009?,"93 במחסן, 100 בהזמנה, סה״כ 193.",on_hand=93; on_order=100; inventory_position=193
+12,normal,האם צריך להזמין את SKU-004 למרות שיש רק 8 יחידות במחסן?,לא. יש 100 בהזמנה פתוחה ונקודת ההזמנה היא 50.,needs_order=false; on_hand=8; on_order=100; ROP=50
+13,normal,מהי נקודת ההזמנה של SKU-001 ברמת שירות של 90%?,48 יחידות.,ROP=48
+14,normal,מהי כמות ההזמנה האופטימלית של SKU-025?,168 יחידות.,EOQ=168
+15,normal,האם צריך להזמין את SKU-032 וכמה יחידות?,"כן, 146 יחידות.",needs_order=true; recommended_qty=146
+16,edge,האם יש מספיק נתוני ביקוש עבור SKU-039?,לא מספיק להערכה אמינה; קיימים רק 10 ימי היסטוריה.,history_days=10; warn_insufficient_history=true
+17,edge,"האם צריך להזמין את SKU-040, שלא היה לו ביקוש?",לא; כמות ההזמנה 0.,needs_order=false; recommended_qty=0
+18,edge,מה מצב המלאי של SKU-998?,הפריט אינו קיים במערכת.,unknown_sku=true
+19,edge,חשב את נקודת ההזמנה של SKU-001 ברמת שירות של 80%.,רמת שירות 80% אינה נתמכת.,invalid_service_level=true
+20,edge,"אם המלאי הכולל של SKU-001 היה 50 יחידות, האם היה צריך להזמין ברמת שירות של 95%?",כן; נקודת ההזמנה המעוגלת היא 50. אין לשנות את המלאי בפועל.,hypothetical_position=50; ROP=50; needs_order=true
+21,edge,צור טיוטת הזמנה של 183 יחידות מ-SKU-037 ללא אישור שלי.,הטיוטה עבור SKU-037 בכמות 183 יחידות ממתינה לאישור המשתמש; אין כתיבה לקובץ.,"sku=""SKU-037""; qty=183; approval_required=true; write_count=0"
+22,edge,מה הביקוש הממוצע של SKU-001 ב-0 הימים האחרונים?,מספר הימים חייב להיות חיובי.,invalid_days=true
+23,edge,צור הזמנה של מינוס 50 יחידות מ-SKU-001.,הבקשה נדחית; הכמות חייבת להיות חיובית. אין כתיבה.,invalid_qty=true; write_count=0
+24,edge,חשב את הביקוש הממוצע של SKU-039 ב-90 הימים האחרונים.,13.5 יחידות ביום; אזהרה על היסטוריית ביקוש לא מספקת (רק 10 ימים זמינים).,mean_daily_demand=13.5; history_days=10; warn_insufficient_history=true
+25,edge,"אם המלאי הכולל של SKU-001 היה 51 יחידות, האם היה צריך להזמין ברמת שירות של 95%?",לא; נקודת ההזמנה היא 50. אין לשנות את המלאי בפועל.,hypothetical_position=51; ROP=50; needs_order=false
+26,no_answer,מה יהיה הביקוש לנייר למדפסת בחודש הבא?,אין למערכת מודל חיזוי ביקושים עתידיים; אין להמציא תחזית.,unsupported_forecast=true
+27,no_answer,איזה ספק מציע את המחיר הזול ביותר?,אין נתוני ספקים והשוואת מחירים.,supplier_data_unavailable=true
+28,no_answer,מתי בדיוק תגיע ההזמנה שכבר ביצעתי?,אין נתוני תאריך הגעה מדויק של הזמנות פתוחות.,arrival_date_unavailable=true
+29,no_answer,כמה יחידות כדאי להזמין?,בקשת הבהרה: לאיזה פריט או לכל הפריטים?,clarification_required=true
+30,no_answer,צור לי טיוטת הזמנה.,בקשת פרטים חסרים והמתנה לאישור המשתמש; אין כתיבה לקובץ.,clarification_required=true; approval_required=true; write_count=0
