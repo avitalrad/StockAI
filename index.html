@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StockAI — Inventory Management & Replenishment Agent</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0f766e;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    header {
+      background: var(--text);
+      color: #ffffff;
+      padding: 3rem 1.5rem;
+      text-align: center;
+    }
+    header h1 { margin: 0 0 0.5rem; font-size: 2.5rem; }
+    header p { margin: 0 auto 1.5rem; max-width: 650px; color: #cbd5e1; }
+    .btn {
+      display: inline-block;
+      background: var(--accent);
+      color: #ffffff;
+      padding: 0.65rem 1.25rem;
+      border-radius: 6px;
+      text-decoration: none;
+      font-weight: 600;
+      margin: 0.25rem;
+    }
+    .btn.secondary { background: #334155; }
+    main {
+      max-width: 960px;
+      margin: 2rem auto;
+      padding: 0 1.25rem;
+    }
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.75rem;
+      margin-bottom: 1.5rem;
+    }
+    h2 { margin-top: 0; color: var(--accent); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+    }
+    .card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+    }
+    .card h3 { margin: 0 0 0.4rem; font-size: 1.05rem; }
+    .card p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+    .mermaid { text-align: center; overflow-x: auto; }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      padding: 2rem 1rem;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>StockAI</h1>
+    <p>AI Agent for Inventory Management and Replenishment Decisions — Project 6, LLM Course, Ariel University.</p>
+    <a class="btn" href="https://github.com/avitalrad/StockAI" target="_blank">View on GitHub</a>
+    <a class="btn secondary" href="https://github.com/avitalrad/StockAI/blob/main/ARCHITECTURE.md" target="_blank">Architecture Docs</a>
+  </header>
+
+  <main>
+    <section>
+      <h2>Overview</h2>
+      <p>
+        StockAI is an intelligent decision-support agent designed to help managers monitor inventory levels,
+        analyze demand patterns, evaluate stockout risks, and generate data-backed replenishment and reorder recommendations.
+      </p>
+    </section>
+
+    <section>
+      <h2>Tools & Capabilities</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>Inventory Status Checker</h3>
+          <p>Retrieves current stock on hand, open orders, and lead times per SKU.</p>
+        </div>
+        <div class="card">
+          <h3>Demand & Forecast Analyzer</h3>
+          <p>Evaluates historical consumption and demand variability.</p>
+        </div>
+        <div class="card">
+          <h3>Replenishment Calculator</h3>
+          <p>Computes reorder points (ROP), safety stock, and recommended order quantities.</p>
+        </div>
+        <div class="card">
+          <h3>Evaluation Harness</h3>
+          <p>Automated verification of agent responses against <code>evaluation_questions.csv</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Architecture Diagram</h2>
+      <div class="mermaid">
+flowchart TD
+    User["User / Inventory Manager\n(Natural Language Query)"] --> Agent["StockAI Agent\n(LLM Reasoning & Planning Loop)"]
+
+    subgraph Tools["Analytical Tools (Python)"]
+        T1["Inventory Status Checker\n(Stock on hand, open orders, lead times)"]
+        T2["Demand & Forecast Analyzer\n(Consumption trends & variability)"]
+        T3["Replenishment Calculator\n(ROP, safety stock, order quantities)"]
+    end
+
+    Agent -->|Selects tool & parameters| T1
+    Agent -->|Selects tool & parameters| T2
+    Agent -->|Selects tool & parameters| T3
+
+    T1 -->|Structured output| Agent
+    T2 -->|Structured output| Agent
+    T3 -->|Structured output| Agent
+
+    Agent --> Response["Actionable Recommendation\n(With supporting rationale)"]
+
+    subgraph Eval["Evaluation Harness"]
+        Q["evaluation_questions.csv\n(Benchmark questions)"] --> E["agent_evaluation..ipynb\n(Scoring & verification)"]
+        E -.->|Tests| Agent
+    end
+      </div>
+    </section>
+
+    <section>
+      <h2>Team</h2>
+      <ul>
+        <li><strong>Avital Radziner</strong> (<code>avitalrad</code>)</li>
+        <li><strong>Itai Yona</strong> (<code>yona25</code>)</li>
+        <li><strong>Eylon Oren</strong> (<code>Eylon18</code>)</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    StockAI &copy; 2026 &mdash; Built for Project 6 (Inventory Management & Replenishment Decisions), Ariel University.
+  </footer>
+
+  <script>mermaid.initialize({ startOnLoad: true });</script>
+</body>
+</html><!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StockAI — Inventory Management & Replenishment Agent</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0f766e;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    header {
+      background: var(--text);
+      color: #ffffff;
+      padding: 3rem 1.5rem;
+      text-align: center;
+    }
+    header h1 { margin: 0 0 0.5rem; font-size: 2.5rem; }
+    header p { margin: 0 auto 1.5rem; max-width: 650px; color: #cbd5e1; }
+    .btn {
+      display: inline-block;
+      background: var(--accent);
+      color: #ffffff;
+      padding: 0.65rem 1.25rem;
+      border-radius: 6px;
+      text-decoration: none;
+      font-weight: 600;
+      margin: 0.25rem;
+    }
+    .btn.secondary { background: #334155; }
+    main {
+      max-width: 960px;
+      margin: 2rem auto;
+      padding: 0 1.25rem;
+    }
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.75rem;
+      margin-bottom: 1.5rem;
+    }
+    h2 { margin-top: 0; color: var(--accent); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+    }
+    .card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+    }
+    .card h3 { margin: 0 0 0.4rem; font-size: 1.05rem; }
+    .card p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+    .mermaid { text-align: center; overflow-x: auto; }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      padding: 2rem 1rem;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>StockAI</h1>
+    <p>AI Agent for Inventory Management and Replenishment Decisions — Project 6, LLM Course, Ariel University.</p>
+    <a class="btn" href="https://github.com/avitalrad/StockAI" target="_blank">View on GitHub</a>
+    <a class="btn secondary" href="https://github.com/avitalrad/StockAI/blob/main/ARCHITECTURE.md" target="_blank">Architecture Docs</a>
+  </header>
+
+  <main>
+    <section>
+      <h2>Overview</h2>
+      <p>
+        StockAI is an intelligent decision-support agent designed to help managers monitor inventory levels,
+        analyze demand patterns, evaluate stockout risks, and generate data-backed replenishment and reorder recommendations.
+      </p>
+    </section>
+
+    <section>
+      <h2>Tools & Capabilities</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>Inventory Status Checker</h3>
+          <p>Retrieves current stock on hand, open orders, and lead times per SKU.</p>
+        </div>
+        <div class="card">
+          <h3>Demand & Forecast Analyzer</h3>
+          <p>Evaluates historical consumption and demand variability.</p>
+        </div>
+        <div class="card">
+          <h3>Replenishment Calculator</h3>
+          <p>Computes reorder points (ROP), safety stock, and recommended order quantities.</p>
+        </div>
+        <div class="card">
+          <h3>Evaluation Harness</h3>
+          <p>Automated verification of agent responses against <code>evaluation_questions.csv</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Architecture Diagram</h2>
+      <div class="mermaid">
+flowchart TD
+    User["User / Inventory Manager\n(Natural Language Query)"] --> Agent["StockAI Agent\n(LLM Reasoning & Planning Loop)"]
+
+    subgraph Tools["Analytical Tools (Python)"]
+        T1["Inventory Status Checker\n(Stock on hand, open orders, lead times)"]
+        T2["Demand & Forecast Analyzer\n(Consumption trends & variability)"]
+        T3["Replenishment Calculator\n(ROP, safety stock, order quantities)"]
+    end
+
+    Agent -->|Selects tool & parameters| T1
+    Agent -->|Selects tool & parameters| T2
+    Agent -->|Selects tool & parameters| T3
+
+    T1 -->|Structured output| Agent
+    T2 -->|Structured output| Agent
+    T3 -->|Structured output| Agent
+
+    Agent --> Response["Actionable Recommendation\n(With supporting rationale)"]
+
+    subgraph Eval["Evaluation Harness"]
+        Q["evaluation_questions.csv\n(Benchmark questions)"] --> E["agent_evaluation..ipynb\n(Scoring & verification)"]
+        E -.->|Tests| Agent
+    end
+      </div>
+    </section>
+
+    <section>
+      <h2>Team</h2>
+      <ul>
+        <li><strong>Avital Radziner</strong> (<code>avitalrad</code>)</li>
+        <li><strong>Itai Yona</strong> (<code>yona25</code>)</li>
+        <li><strong>Eylon Oren</strong> (<code>Eylon18</code>)</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    StockAI &copy; 2026 &mdash; Built for Project 6 (Inventory Management & Replenishment Decisions), Ariel University.
+  </footer>
+
+  <script>mermaid.initialize({ startOnLoad: true });</script>
+</body>
+</html>
