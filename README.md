@@ -28,6 +28,7 @@ The agent operates in a structured loop combining a Large Language Model (LLM) w
 - `מודלי שפה.ipynb` — Main notebook: LLM connection, agent loop, and tool verification.
 - `agent_evaluation..ipynb` — Evaluation harness for testing and scoring agent answers.
 - `evaluation_questions.csv` — Benchmark dataset of inventory and replenishment questions.
+- - **Architecture Diagram:** [ARCHITECTURE.md](ARCHITECTURE.md)
 
 ## Setup & Installation
 1. Clone the repository:
