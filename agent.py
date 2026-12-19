@@ -864,6 +864,104 @@ def normalize_structured_response(data, steps, pending_requests):
     return result
 
 
+
+def validate_grounded_answer(result, steps, pending_requests):
+
+    import math
+
+    evidence = []
+
+    for step in steps:
+
+        record = step.get("result") or {}
+
+        evidence.append(record)
+
+        if isinstance(record.get("items"), list):
+            evidence.extend(record["items"])
+
+        if "orders_needed" in record:
+            evidence.append({
+                "order_count": record["orders_needed"]
+            })
+
+    evidence.extend(pending_requests)
+
+    fields = {
+        "ROP", "EOQ", "SS", "inventory_position",
+        "hypothetical_position", "recommended_qty",
+        "needs_order", "on_hand", "on_order",
+        "mean_daily_demand", "std_daily_demand",
+        "annual_demand", "annual_holding_cost",
+        "history_days", "lead_time_days", "service_level",
+        "order_count", "qty"
+    }
+
+    def matches(actual, expected):
+
+        if isinstance(actual, bool) or isinstance(expected, bool):
+            return type(actual) is type(expected) and actual == expected
+
+        if isinstance(actual, (int, float)) and isinstance(
+            expected, (int, float)
+        ):
+            return math.isclose(
+                actual, expected, rel_tol=1e-9, abs_tol=1e-9
+            )
+
+        return actual == expected
+
+    def validate_record(record):
+
+        sku = record.get("sku")
+
+        candidates = [
+            item for item in evidence
+            if sku is None or item.get("sku") == sku
+        ]
+
+        for field in fields.intersection(record):
+
+            values = [
+                item[field]
+                for item in candidates
+                if field in item
+            ]
+
+            if not values or not any(
+                matches(record[field], value)
+                for value in values
+            ):
+                raise ValueError(
+                    "Ungrounded or conflicting field: " + field
+                )
+
+    validate_record(result)
+
+    for item in result.get("items", []):
+        validate_record(item)
+
+    if pending_requests:
+
+        records = [result] + result.get("items", [])
+
+        for pending in pending_requests:
+
+            if not any(
+                item.get("sku") == pending.get("sku")
+                and item.get("qty") == pending.get("qty")
+                and (
+                    item.get("approval_required") is True
+                    or result.get("approval_required") is True
+                )
+                for item in records
+            ):
+                raise ValueError("Purchase draft mismatch")
+
+    return result
+
+
+
 def structured_answer(
     client, model, question, steps, pending_requests,
     history=None, agent_note=""
@@ -903,6 +1001,10 @@ def structured_answer(
 
     if not result:
         raise ValueError("Empty structured response")
+
+    validate_grounded_answer(
+        result, steps, pending_requests
+    )
 
     return json.dumps(
         result, ensure_ascii=False, allow_nan=False
@@ -970,6 +1072,289 @@ def agent_error_response(error, stage):
     })
 
 
+
+def try_direct_policy_answer(
+    question, steps, pending_requests,
+    agent_note="", history=None
+):
+    import re
+    from jsonschema import Draft202012Validator, ValidationError
+
+    if agent_note.strip() != "STOCKAI_DIRECT_POLICY":
+
+        plain_question = re.sub(
+            r"\bSKU-\d+\b",
+            "ITEM",
+            question.strip(),
+            flags=re.IGNORECASE
+        )
+
+        simple_intent = (
+            r"האם\s+(?:צריך|כדאי|נדרש)\s+להזמין\s+"
+            r"(?:את\s+|עבור\s+)?ITEM"
+            r"(?:\s*,?\s*(?:וכמה(?:\s+יחידות)?|"
+            r"ומדוע|ולמה|שלא היה לו ביקוש|שאין לו ביקוש))?"
+            r"\s*\??"
+        )
+
+        if not re.fullmatch(
+            simple_intent, plain_question
+        ):
+            return None
+
+    if len(steps) != 1 or pending_requests or history:
+        return None
+
+    step = steps[0]
+
+    if step.get("tool") != "inventory_policy":
+        return None
+
+    args = step.get("arguments") or {}
+    record = step.get("result") or {}
+
+    sku = args.get("sku")
+
+    if not isinstance(sku, str):
+        return None
+
+    question_skus = set(
+        re.findall(r"\bSKU-\d+\b", question.upper())
+    )
+
+    if question_skus != {sku.upper()}:
+        return None
+
+    if record.get("sku") != sku.upper():
+        return None
+
+    if record.get("error") or record.get("unknown_sku"):
+        return None
+
+    required_fields = {
+        "sku", "inventory_position", "ROP", "EOQ",
+        "needs_order", "recommended_qty", "service_level"
+    }
+
+    if not required_fields.issubset(record):
+        return None
+
+    if record.get("hypothetical_position") != args.get(
+        "hypothetical_position"
+    ):
+        return None
+
+    unsupported = (
+        r"חיזוי|תחזית|ספק|מחיר|הגעה|יגיע|"
+        r"טיוט|שמור|אשר הזמנה|חודש הבא|שבוע הבא|"
+        r"forecast|supplier|price|draft|approve|arrival"
+    )
+
+    if re.search(unsupported, question, re.IGNORECASE):
+        return None
+
+    if question.count("?") > 1:
+        return None
+
+
+    # Verify explicit parameters before direct output
+    requested_levels = re.findall(
+        r"(\d+(?:\.\d+)?)\s*%", question
+    )
+
+    if len(requested_levels) > 1:
+        return None
+
+    if requested_levels:
+        requested_level = float(requested_levels[0]) / 100
+
+        if abs(
+            record["service_level"] - requested_level
+        ) > 0.000001:
+            return None
+
+    remaining = re.sub(
+        r"\bSKU-\d+\b", "", question,
+        flags=re.IGNORECASE
+    )
+
+    remaining = re.sub(
+        r"\d+(?:\.\d+)?\s*%", "", remaining
+    )
+
+    quantities = re.findall(
+        r"-?\d+(?:\.\d+)?", remaining
+    )
+
+    hypothetical = args.get("hypothetical_position")
+
+    if hypothetical is not None:
+
+        if len(quantities) != 1:
+            return None
+
+        if float(quantities[0]) != hypothetical:
+            return None
+
+    elif quantities:
+        return None
+
+    if any(
+        record.get(key) is None for key in required_fields
+    ):
+        return None
+
+
+    properties = RESPONSE_FORMAT[
+        "json_schema"
+    ]["schema"]["properties"]
+
+    result = {}
+
+    try:
+        for key, value in record.items():
+
+            if key not in properties or key == "items":
+                continue
+
+            if value is None:
+                continue
+
+            Draft202012Validator(
+                properties[key]
+            ).validate(value)
+
+            result[key] = value
+
+        if not result:
+            return None
+
+        return json.dumps(
+            result,
+            ensure_ascii=False,
+            allow_nan=False
+        )
+
+    except (ValidationError, ValueError, TypeError):
+        return None
+
+
+
+
+
+SYSTEM_PROMPT += """
+
+FINAL RESPONSE ROUTING:
+
+After executing the tools, if exactly one inventory_policy
+call for a single explicit SKU fully answers every part
+of the user's question, return only:
+
+STOCKAI_DIRECT_POLICY
+
+This is an internal routing marker, not a tool.
+
+Do not use this marker for incomplete or ambiguous answers,
+multiple items, purchase requests, unsupported questions,
+or answers requiring additional interpretation.
+
+For all other cases, finish normally.
+"""
+
+
+
+def try_direct_stock_answer(
+    question, steps, pending_requests, history=None
+):
+    import re
+    from jsonschema import Draft202012Validator
+
+    if pending_requests or history or not steps:
+        return None
+
+    if any(step.get("tool") != "get_stock" for step in steps):
+        return None
+
+    requested = list(dict.fromkeys(
+        re.findall(r"\bSKU-\d+\b", question.upper())
+    ))
+
+    if len(requested) < 2:
+        return None
+
+    plain_question = re.sub(
+        r"\bSKU-\d+\b", "ITEM", question.strip(),
+        flags=re.IGNORECASE
+    )
+
+    pattern = (
+        r"(?:מה(?:ו)?\s+(?:מצב המלאי|המלאי הכולל|המלאי)"
+        r"|כמה יחידות יש במלאי)"
+        r"\s+(?:של|עבור)\s+ITEM"
+        r"(?:\s*(?:,|ו(?:של)?|ועבור)\s*ITEM)+\s*\??"
+    )
+
+    if not re.fullmatch(pattern, plain_question):
+        return None
+
+    records = {}
+    fields = {
+        "sku", "name", "on_hand",
+        "on_order", "inventory_position"
+    }
+
+    properties = RESPONSE_FORMAT[
+        "json_schema"
+    ]["schema"]["properties"]
+
+    for step in steps:
+
+        data = step.get("result") or {}
+
+        if data.get("unknown_sku") and data.get("sku") in requested:
+            return None
+
+        for item in data.get("items", []):
+
+            sku = item.get("sku")
+
+            if sku not in requested:
+                continue
+
+            if not fields.issubset(item):
+                return None
+
+            record = {
+                key: item[key] for key in fields
+            }
+
+            for key, value in record.items():
+                Draft202012Validator(
+                    properties[key]
+                ).validate(value)
+
+            if sku in records and records[sku] != record:
+                return None
+
+            records[sku] = record
+
+    if not all(sku in records for sku in requested):
+        return None
+
+    result = {
+        "items": [records[sku] for sku in requested]
+    }
+
+    validate_grounded_answer(
+        result, steps, pending_requests
+    )
+
+    return json.dumps(
+        result, ensure_ascii=False, allow_nan=False
+    )
+
+
+
 def run_agent(question, model="openai/gpt-oss-20b",
               max_steps=6, history=None):
 
@@ -1000,6 +1385,8 @@ def run_agent(question, model="openai/gpt-oss-20b",
     status = "max_steps"
     answer = json.dumps({"error_code": "max_steps"})
 
+    tool_selection_retries = 0
+
     for step in range(max_steps):
 
         try:
@@ -1021,6 +1408,18 @@ def run_agent(question, model="openai/gpt-oss-20b",
         except Exception as error:
 
             api_error = get_api_error_details(error, "tools")
+
+            if (
+                api_error.get("provider_code") == "tool_use_failed"
+                and not steps
+                and not pending_requests
+                and tool_selection_retries == 0
+                and step + 1 < max_steps
+            ):
+                tool_selection_retries += 1
+                api_error = None
+                continue
+
             status, answer = agent_error_response(
                 error, stage="tools"
             )
@@ -1031,17 +1430,69 @@ def run_agent(question, model="openai/gpt-oss-20b",
         if not message.tool_calls:
 
             try:
-                api_calls += 1
+                agent_note = message.content or ""
 
-                answer = structured_answer(
-                    client=client,
-                    model=model,
+                direct_answer = try_direct_policy_answer(
                     question=question,
                     steps=steps,
                     pending_requests=pending_requests,
-                    history=history,
-                    agent_note=message.content or ""
+                    agent_note=agent_note,
+                    history=history
                 )
+
+                if direct_answer is None:
+
+                    direct_answer = try_direct_stock_answer(
+                        question, steps, pending_requests, history
+                    )
+
+                if direct_answer is not None:
+
+                    answer = direct_answer
+
+                else:
+                    # Maximum two formatting attempts
+                    for format_attempt in range(2):
+                        api_calls += 1
+                        try:
+                            answer = structured_answer(
+                                client=client,
+                                model=model,
+                                question=question,
+                                steps=steps,
+                                pending_requests=pending_requests,
+                                history=history,
+                                agent_note=(
+                                    "" if agent_note.strip() ==
+                                    "STOCKAI_DIRECT_POLICY"
+                                    else agent_note
+                                )
+                            )
+                            break
+
+                        except Exception as format_error:
+
+                            details = get_api_error_details(
+                                format_error, "format"
+                            )
+
+                            retryable = (
+                                details.get("provider_code") ==
+                                "json_validate_failed"
+                                or isinstance(
+                                    format_error,
+                                    (ValueError, TypeError)
+                                )
+                            )
+
+                            if (
+                                format_attempt == 0
+                                and retryable
+                                and details.get("http_status") != 429
+                            ):
+                                continue
+
+                            raise
 
                 status = "ok"
 
