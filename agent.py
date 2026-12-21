@@ -999,6 +999,10 @@ def structured_answer(
         remove_null_fields(parsed), steps, pending_requests
     )
 
+    result = enforce_draft_clarification(
+        result, question, pending_requests
+    )
+
     if not result:
         raise ValueError("Empty structured response")
 
@@ -1355,6 +1359,184 @@ def try_direct_stock_answer(
 
 
 
+
+
+SYSTEM_PROMPT += """
+
+כאשר המשתמש מציין רמת שירות מפורשת, העבר אותה
+לכלי inventory_policy כשבר עשרוני מדויק.
+
+העבר גם רמות שירות שאינן נתמכות.
+אל תחליף אותן ברמת השירות המוגדרת כברירת מחדל.
+הכלי עצמו אחראי לאימות רמת השירות.
+"""
+
+for tool_definition in tools:
+    if tool_definition["function"]["name"] == "inventory_policy":
+        tool_definition["function"]["parameters"]["properties"][
+            "service_level"
+        ]["description"] = (
+            "Service level as a decimal fraction. "
+            "Pass the exact requested value even if unsupported. "
+            "Validation is performed by the tool."
+        )
+
+
+def resolve_invalid_service_level(
+    question, steps, pending_requests,
+    history=None, step_number=1
+):
+    import re
+
+    if history or pending_requests:
+        return None
+
+    if any(
+        step.get("tool") != "inventory_policy"
+        for step in steps
+    ):
+        return None
+
+    pattern = (
+        r"(?:חשב(?:י|ו)?|מה(?:י|ו)?|הצג(?:י|ו)?)"
+        r"(?:\s+לי)?\s+(?:את\s+)?"
+        r"(?:נקודת (?:ה)?הזמנה|מלאי (?:ה)?ביטחון|"
+        r"כמות (?:ה)?הזמנה הכלכלית|ROP|EOQ|SS)"
+        r"\s+(?:של|עבור)\s+(SKU-\d+)"
+        r"\s+ברמת (?:ה)?שירות\s*"
+        r"(?:של\s+)?([+-]?\d+(?:\.\d+)?)\s*%"
+        r"\s*[?.!]?"
+    )
+
+    match = re.fullmatch(
+        pattern, question.strip(), re.IGNORECASE
+    )
+
+    if match is None:
+        return None
+
+    sku = match.group(1).upper()
+    level = float(match.group(2)) / 100
+
+    if level in (0.90, 0.95, 0.99):
+        return None
+
+    arguments = {
+        "sku": sku,
+        "service_level": level
+    }
+
+    for step in steps:
+
+        if (
+            step.get("arguments") == arguments
+            and (step.get("result") or {}).get(
+                "invalid_service_level"
+            ) is True
+        ):
+            return json.dumps({
+                "invalid_service_level": True
+            })
+
+    result = execute_tool(
+        "inventory_policy", arguments
+    )
+
+    steps.append({
+        "step": step_number,
+        "tool": "inventory_policy",
+        "arguments": arguments,
+        "result": result
+    })
+
+    if result.get("invalid_service_level") is True:
+        return json.dumps({
+            "invalid_service_level": True
+        })
+
+    return None
+
+
+
+
+
+SYSTEM_PROMPT += """
+
+כאשר המשתמש מבקש להכין טיוטת רכש אך חסרים
+מק"ט או כמות, בקש את הפרטים החסרים והבהר
+שהטיוטה תחייב אישור מפורש של המשתמש בהמשך.
+
+אין ליצור טיוטה עם פרטים חסרים.
+אין להמציא מק"ט או כמות.
+סיבה אינה פרט חובה מהמשתמש:
+אם לא נמסרה סיבה, השתמש ב"לבקשת המשתמש".
+"""
+
+FORMAT_PROMPT += """
+
+For a purchase draft request requiring clarification,
+set BOTH clarification_required and approval_required
+to true, even if no pending draft exists yet.
+
+Missing SKU and quantity must be requested.
+Reason may default to the existing general reason.
+Never claim a draft exists when none was created.
+"""
+
+
+def draft_request_pattern():
+
+    return (
+        r"(?:צור|צרי|צרו|הכן|הכיני|הכינו|"
+        r"תכין|תכיני|תיצור|תיצרי|פתח|פתחי|"
+        r"תפתח|תפתחי|אני רוצה להכין|אני רוצה ליצור)"
+        r"\s+(?:לי\s+)?(?:את\s+)?"
+        r"טיוטת\s+(?:הזמנת רכש|הזמנה|רכש)"
+        r"(?!\w)"
+    )
+
+
+def enforce_draft_clarification(
+    result, question, pending_requests
+):
+    import re
+
+    if (
+        result.get("clarification_required") is True
+        and not pending_requests
+        and re.match(
+            draft_request_pattern(),
+            question.strip(),
+            re.IGNORECASE
+        )
+    ):
+
+        result["approval_required"] = True
+
+        missing = result.get("missing_fields")
+
+        if isinstance(missing, list) and any(
+            field in missing for field in ["sku", "qty"]
+        ):
+            result["missing_fields"] = [
+                field for field in missing
+                if field != "reason"
+            ]
+
+    return result
+
+
+def is_bare_draft_request(question):
+    import re
+
+    return re.fullmatch(
+        draft_request_pattern() + r"\s*[?.!]?",
+        question.strip(),
+        re.IGNORECASE
+    ) is not None
+
+
+
 def run_agent(question, model="openai/gpt-oss-20b",
               max_steps=6, history=None):
 
@@ -1420,6 +1602,19 @@ def run_agent(question, model="openai/gpt-oss-20b",
                 api_error = None
                 continue
 
+            if api_error.get("provider_code") == "tool_use_failed":
+
+                recovered = resolve_invalid_service_level(
+                    question, steps, pending_requests,
+                    history, step + 1
+                )
+
+                if recovered is not None:
+                    answer = recovered
+                    status = "ok"
+                    api_error = None
+                    break
+
             status, answer = agent_error_response(
                 error, stage="tools"
             )
@@ -1430,6 +1625,16 @@ def run_agent(question, model="openai/gpt-oss-20b",
         if not message.tool_calls:
 
             try:
+                invalid_level_answer = resolve_invalid_service_level(
+                    question, steps, pending_requests,
+                    history, step + 1
+                )
+
+                if invalid_level_answer is not None:
+                    answer = invalid_level_answer
+                    status = "ok"
+                    break
+
                 agent_note = message.content or ""
 
                 direct_answer = try_direct_policy_answer(
@@ -1520,7 +1725,21 @@ def run_agent(question, model="openai/gpt-oss-20b",
 
             try:
                 arguments = json.loads(call.function.arguments)
-                result = execute_tool(name, arguments)
+
+                if (
+                    name == "draft_purchase_request"
+                    and not history
+                    and is_bare_draft_request(question)
+                ):
+                    result = {
+                        "error": "Missing required draft details",
+                        "clarification_required": True,
+                        "approval_required": True,
+                        "missing_fields": ["sku", "qty"]
+                    }
+
+                else:
+                    result = execute_tool(name, arguments)
 
             except (ValueError, TypeError):
                 arguments = None
