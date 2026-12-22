@@ -1,0 +1,385 @@
+
+import streamlit as st
+import agent
+from dashboard import render_dashboard
+
+st.set_page_config(
+    page_title="StockAI",
+    page_icon="📦",
+    layout="wide"
+)
+
+st.markdown('\n<style>\n\n[data-testid="stMarkdownContainer"] {\n    direction: rtl;\n    text-align: right;\n}\n\n[data-testid="stMarkdownContainer"] pre {\n    direction: ltr;\n    text-align: left;\n}\n\n[data-testid="stChatMessage"] {\n    flex-direction: row-reverse;\n    border-radius: 16px;\n    padding: 16px;\n}\n\n[data-testid="stChatInput"] textarea {\n    direction: rtl;\n    text-align: right;\n}\n\n[data-testid="stMetric"] {\n    border: 1px solid #dce5ea;\n    border-radius: 14px;\n    padding: 20px;\n    text-align: right;\n}\n\n[data-testid="stMetricValue"] {\n    color: #087f8c;\n}\n\n[data-testid="stButton"] button {\n    border-radius: 10px;\n    border: 1px solid #087f8c;\n}\n\n[data-testid="stSidebar"] {\n    direction: rtl;\n    text-align: right;\n}\n\nh1, h2, h3 {\n    text-align: right;\n}\n\n</style>\n', unsafe_allow_html=True)
+
+st.title("📦 StockAI")
+st.subheader("סוכן חכם לניהול מלאי ורכש")
+
+page = st.sidebar.radio(
+    "תפריט ניווט",
+    ["צ׳אט עם הסוכן", "דשבורד מלאי"]
+)
+
+model = st.sidebar.selectbox(
+    "בחירת מודל שפה",
+    ["openai/gpt-oss-20b", "openai/gpt-oss-120b"]
+)
+
+if "conversation" not in st.session_state:
+    st.session_state.conversation = []
+
+if st.sidebar.button("שיחה חדשה"):
+    st.session_state.conversation = []
+
+
+
+def format_answer_hebrew(result):
+
+    import json
+
+    technical_errors = {
+        "rate_limit": "הגענו למגבלת השימוש. יש לנסות שוב בהמשך.",
+        "max_steps": "הסוכן הגיע למספר הצעדים המרבי.",
+        "error": "אירעה שגיאה בעיבוד התשובה. יש לנסות שוב."
+    }
+
+    if result["status"] != "ok":
+        return technical_errors.get(
+            result["status"], "לא ניתן להשלים את הבקשה."
+        )
+
+    try:
+        data = json.loads(result["answer"])
+    except (TypeError, ValueError):
+        return "לא התקבלה תשובה מובנית תקינה."
+
+    labels = {
+        "sku": "מק״ט",
+        "name": "שם הפריט",
+        "on_hand": "מלאי במחסן",
+        "on_order": "כמות בהזמנות פתוחות",
+        "inventory_position": "מצב מלאי בפועל",
+        "hypothetical_position": "מצב מלאי היפותטי",
+        "ROP": "נקודת הזמנה (ROP)",
+        "SS": "מלאי ביטחון (SS)",
+        "EOQ": "כמות הזמנה כלכלית (EOQ)",
+        "recommended_qty": "כמות מומלצת להזמנה",
+        "qty": "כמות בטיוטת הרכש",
+        "needs_order": "נדרשת הזמנה",
+        "mean_daily_demand": "ביקוש יומי ממוצע",
+        "std_daily_demand": "סטיית תקן של הביקוש",
+        "annual_demand": "ביקוש שנתי משוער",
+        "annual_holding_cost": "עלות אחזקה שנתית ליחידה",
+        "lead_time_days": "זמן אספקה בימים",
+        "history_days": "ימי היסטוריית ביקוש",
+        "service_level": "רמת שירות",
+        "warn_insufficient_history": "היסטוריה לא מספקת"
+    }
+
+    notices = {
+        "unknown_sku": "הפריט אינו קיים במערכת.",
+        "invalid_service_level": "רמת השירות אינה נתמכת. יש לבחור 90%, 95% או 99%.",
+        "invalid_days": "מספר הימים חייב להיות מספר שלם וחיובי.",
+        "invalid_qty": "כמות ההזמנה חייבת להיות מספר שלם וחיובי.",
+        "unsupported_forecast": "המערכת אינה מבצעת חיזוי ביקושים עתידיים.",
+        "supplier_data_unavailable": "אין במערכת נתוני ספקים והשוואת מחירים.",
+        "arrival_date_unavailable": "אין במערכת תאריכי הגעה מדויקים.",
+        "clarification_required": "נדרשת הבהרה לפני המשך הטיפול.",
+        "warn_insufficient_history": "אין מספיק היסטוריית ביקושים להערכה אמינה."
+    }
+
+    def display_value(key, value):
+
+        if isinstance(value, bool):
+            return "כן" if value else "לא"
+
+        if key == "service_level":
+            return f"{value * 100:.0f}%"
+
+        if isinstance(value, float):
+            return f"{value:.2f}"
+
+        return str(value).replace("|", "\\|").replace("\n", " ")
+
+    lines = []
+
+    for flag, notice in notices.items():
+        if data.get(flag) is True:
+            lines.append(notice)
+
+    if data.get("clarification_required"):
+        fields = data.get("missing_fields") or []
+
+        if fields:
+            lines.append(
+                "פרטים חסרים: " +
+                ", ".join(labels.get(field, field) for field in fields)
+            )
+
+    if "order_count" in data:
+        lines.append(
+            f'**מספר הפריטים הנדרשים להזמנה: {data["order_count"]}**'
+        )
+
+    if "needs_order" in data:
+
+        context = (
+            "בתרחיש ההיפותטי"
+            if "hypothetical_position" in data
+            else "לפי מצב המלאי בפועל"
+        )
+
+        if data["needs_order"] is True:
+            lines.append(f"**{context}, נדרשת הזמנה.**")
+        else:
+            lines.append(f"**{context}, לא נדרשת הזמנה.**")
+
+    if result.get("pending_requests"):
+        lines.append(
+            "**טיוטת הרכש ממתינה לאישור המשתמש.**"
+        )
+
+    elif data.get("approval_required"):
+        lines.append(
+            "לא ניתן לשמור הזמנת רכש ללא אישור המשתמש."
+        )
+
+    if isinstance(data.get("items"), list) and data["items"]:
+
+        records = data["items"]
+
+        columns = [
+            key for key in labels
+            if any(key in record for record in records)
+        ]
+
+        if columns:
+            lines.append(
+                "| " + " | ".join(labels[key] for key in columns) + " |"
+            )
+
+            lines.append(
+                "| " + " | ".join("---" for key in columns) + " |"
+            )
+
+            for record in records:
+                lines.append(
+                    "| " + " | ".join(
+                        display_value(key, record[key])
+                        if key in record else "—"
+                        for key in columns
+                    ) + " |"
+                )
+
+    else:
+
+        rows = [
+            (labels[key], display_value(key, data[key]))
+            for key in labels
+            if key in data
+            and key != "warn_insufficient_history"
+        ]
+
+        if rows:
+            lines.extend([
+                "| נתון | ערך |",
+                "| --- | --- |"
+            ])
+
+            for label, value in rows:
+                lines.append(f"| {label} | {value} |")
+
+    if "No historical demand" in (data.get("warnings") or []):
+        lines.append("לא נרשם ביקוש היסטורי לפריט.")
+
+    if not lines:
+        lines.append("לא ניתן לספק מענה על סמך המידע הקיים.")
+
+    return "\n\n".join(lines) if not rows_are_table(lines) else join_table_lines(lines)
+
+
+def rows_are_table(lines):
+    return any(line.startswith("|") for line in lines)
+
+
+def join_table_lines(lines):
+    output = []
+
+    for i, line in enumerate(lines):
+        if i and not (
+            line.startswith("|") and lines[i-1].startswith("|")
+        ):
+            output.append("")
+
+        output.append(line)
+
+    return "\n".join(output)
+
+
+def show_message(message):
+
+    with st.chat_message(message["role"]):
+
+        result = message.get("result")
+
+        if result and result["status"] != "ok":
+            st.warning(message["content"])
+        else:
+            st.markdown(message["content"])
+
+        if result:
+            with st.expander("הכלים שהסוכן הפעיל"):
+                st.json(result["steps"])
+
+            st.caption(
+                f"קריאות API: {result['api_calls']} | "
+                f"זמן תגובה: {result['response_time']} שניות"
+            )
+
+
+if page == "דשבורד מלאי":
+
+    render_dashboard()
+
+else:
+
+    st.header("צ׳אט עם הסוכן")
+
+    st.markdown("שאלות לדוגמה")
+
+    examples = [
+        "מה מצב המלאי של SKU-015?",
+        "מהו מלאי הביטחון של SKU-014?",
+        "מה הביקוש הממוצע של SKU-012?"
+    ]
+
+    example_question = None
+
+    for col, example in zip(st.columns(3), examples):
+        if col.button(example, use_container_width=True):
+            example_question = example
+
+    for message in st.session_state.conversation:
+        show_message(message)
+
+    typed_question = st.chat_input(
+        "מה תרצו לדעת על המלאי?"
+    )
+
+    question = typed_question or example_question
+
+    if question:
+
+        history = st.session_state.conversation.copy()
+
+        user_message = {
+            "role": "user",
+            "content": question
+        }
+
+        st.session_state.conversation.append(user_message)
+
+        show_message(user_message)
+
+        with st.spinner("הסוכן בודק את נתוני המלאי..."):
+
+            result = agent.run_agent(
+                question,
+                model=model,
+                history=history
+            )
+
+        assistant_message = {
+            "role": "assistant",
+            "content": format_answer_hebrew(result),
+            "result": result
+        }
+
+        st.session_state.conversation.append(
+            assistant_message
+        )
+
+        show_message(assistant_message)
+
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+
+    if "purchase_directory" not in st.session_state:
+        st.session_state.purchase_directory = TemporaryDirectory()
+
+    purchase_path = (
+        Path(st.session_state.purchase_directory.name)
+        / "purchase_requests.csv"
+    )
+
+    for index, message in enumerate(st.session_state.conversation):
+
+        result = message.get("result")
+
+        if not result or result["status"] != "ok":
+            continue
+
+        pending = message.setdefault(
+            "pending_drafts",
+            [draft.copy() for draft in result["pending_requests"]]
+        )
+
+        if not pending:
+            continue
+
+        st.warning("טיוטת רכש ממתינה לאישור שלך")
+
+        st.dataframe(pending, hide_index=True)
+
+        col1, col2 = st.columns(2)
+
+        if col1.button(
+            "אשר ושמור טיוטה",
+            key=f"approve_{index}"
+        ):
+
+            while pending:
+
+                draft = pending[0]
+
+                try:
+                    saved = agent.draft_purchase_request(
+                        sku=draft["sku"],
+                        qty=draft["qty"],
+                        reason=draft["reason"],
+                        approved=True,
+                        output_path=purchase_path
+                    )
+                except Exception:
+                    st.error("שמירת הטיוטה נכשלה.")
+                    break
+
+                if saved.get("status") == "Draft":
+                    pending.pop(0)
+                else:
+                    st.error("שמירת הטיוטה נכשלה.")
+                    break
+
+            if not pending:
+                st.session_state.conversation.append({
+                    "role": "assistant",
+                    "content": "טיוטת הרכש נשמרה לאחר אישורך."
+                })
+
+                st.rerun()
+
+        if col2.button(
+            "ביטול טיוטה",
+            key=f"cancel_{index}"
+        ):
+            pending.clear()
+            st.rerun()
+
+    if purchase_path.exists():
+
+        st.download_button(
+            "הורדת טיוטות הרכש",
+            data=purchase_path.read_bytes(),
+            file_name="purchase_requests.csv",
+            mime="text/csv",
+            key="chat_purchase_download"
+        )
