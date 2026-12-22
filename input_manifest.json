@@ -1,0 +1,8 @@
+{
+  "sha256": {
+    "agent.py": "123e2e1f50d802c73e301eac5936eb9b2b7a123636b116348f2c3de314a2ed9f",
+    "data/items.csv": "398ba23a0f1e0d387cac42ed74055e590f6cd90813ea252e95c0770f050b8cb5",
+    "data/stock.csv": "d06b51400dff39e0b1043ae2f4f5bc3136d5a07c750a59118d914526c0960953",
+    "data/demand.csv": "b27fcc888dc07678cd7097f8fe7bfd955e8aec678965a7f60d4906d5130b990c"
+  }
+}

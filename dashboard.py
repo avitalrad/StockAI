@@ -100,7 +100,7 @@ def render_dashboard():
         st.warning("הטיוטות ממתינות לאישור שלך")
 
         st.dataframe(
-            st.session_state.dashboard_pending,
+            [{"סטטוס": "ממתינה לאישור", "נדרש אישור": "כן", "מק״ט": draft["sku"], "כמות": draft["qty"], "סיבת הרכש": draft["reason"]} for draft in st.session_state.dashboard_pending],
             hide_index=True,
             use_container_width=True
         )
@@ -141,7 +141,7 @@ def render_dashboard():
     if purchase_path.exists():
         st.download_button(
             "הורדת טיוטות הזמנות הרכש",
-            data=purchase_path.read_bytes(),
+            data=purchase_path.read_text(encoding="utf-8-sig").encode("utf-8-sig"),
             file_name="purchase_requests.csv",
             mime="text/csv"
         )
