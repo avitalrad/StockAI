@@ -1,0 +1,7 @@
+jupyter
+pandas
+numpy
+matplotlib
+python-dotenv
+jsonschema
+groq

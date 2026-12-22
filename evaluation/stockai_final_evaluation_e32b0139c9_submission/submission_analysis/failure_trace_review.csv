@@ -1,0 +1,4 @@
+﻿model,question_id,trace_observation,primary_failure
+openai/gpt-oss-20b,20,"Correct inventory_policy result (ROP=50, needs_order=True); final JSON rejected",Output format
+openai/gpt-oss-20b,22,No get_demand_stats call for days=0; final format error,Missing tool call
+openai/gpt-oss-120b,23,No draft_purchase_request call for qty=-50; requested clarification instead,Missing tool call

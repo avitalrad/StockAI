@@ -1,0 +1,6 @@
+﻿,weight_pct,openai/gpt-oss-20b,openai/gpt-oss-120b
+End-to-end success,40.0,93.33333333333333,96.66666666666667
+Tool execution reliability,30.0,95.83333333333334,95.83333333333334
+Mean response time,20.0,52.85492705792823,100.0
+Mean API attempts (including paused),10.0,80.76923076923076,100.0
+Weighted score,100.0,84.73124182184206,97.41666666666667
