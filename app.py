@@ -21,7 +21,7 @@ page = st.sidebar.radio(
 
 model = st.sidebar.selectbox(
     "בחירת מודל שפה",
-    ["openai/gpt-oss-20b", "openai/gpt-oss-120b"]
+    ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]
 )
 
 if "conversation" not in st.session_state:
@@ -328,7 +328,7 @@ else:
 
         st.warning("טיוטת רכש ממתינה לאישור שלך")
 
-        st.dataframe(pending, hide_index=True)
+        st.dataframe([{"סטטוס": "ממתינה לאישור", "נדרש אישור": "כן", "מק״ט": draft["sku"], "כמות": draft["qty"], "סיבת הרכש": draft["reason"]} for draft in pending], hide_index=True)
 
         col1, col2 = st.columns(2)
 
@@ -378,7 +378,7 @@ else:
 
         st.download_button(
             "הורדת טיוטות הרכש",
-            data=purchase_path.read_bytes(),
+            data=purchase_path.read_text(encoding="utf-8-sig").encode("utf-8-sig"),
             file_name="purchase_requests.csv",
             mime="text/csv",
             key="chat_purchase_download"
