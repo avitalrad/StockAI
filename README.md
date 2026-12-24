@@ -13,6 +13,7 @@ StockAI is an intelligent decision-support agent designed to help managers monit
 ## Links
 - **Landing page:** https://avitalrad.github.io/StockAI/
 - **Live app:** https://stockai-ariel.streamlit.app/ (the first load may take a few tens of seconds)
+- **Demo video:** [StockAI-demo.mp4](StockAI-demo.mp4) (4 minutes, Hebrew captions, no sound)
 
 ## Agent Overview & Architecture
 The agent operates in a structured loop combining a Large Language Model (LLM) with dedicated analytical tools:
@@ -37,7 +38,8 @@ The agent operates in a structured loop combining a Large Language Model (LLM) w
 - `agent_evaluation..ipynb` — Early evaluation notebook. The final evaluation is in `evaluation/`.
 - `evaluation_questions.csv` — Benchmark dataset of inventory and replenishment questions.
 - `input_manifest.json` — SHA-256 hashes of `agent.py` and the data files used in the final evaluation.
-- `index.html` — The landing page.
+- `index.html` — The landing page, built on the [Nerfies](https://github.com/nerfies/nerfies.github.io) template (CC BY-SA 4.0).
+- `StockAI-demo.mp4`, `StockAI-demo.jpg` — Demo video shown on the landing page, and its cover image.
 - `ARCHITECTURE.md` — [Architecture diagram](ARCHITECTURE.md).
 - `CLAUDE.md` — Guidelines for AI coding assistants working on this repository.
 - `requirements.txt` — Python dependencies of the app.

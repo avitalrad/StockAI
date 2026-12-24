@@ -11,7 +11,7 @@ StockAI does not forecast demand, compare suppliers, or give exact arrival dates
 - `dashboard.py`: inventory dashboard and purchase draft approval. It calls the functions in `agent.py` directly and does not use the language model.
 - `data/`: `items.csv`, `stock.csv`, `demand.csv`. The three files must stay together.
 - `evaluation/`: the completed final evaluation. Treat it as a record.
-- `index.html`: the landing page, in Hebrew and English, in a single file.
+- `index.html`: the landing page, in Hebrew and English, in a single file. It is built on the Nerfies template (CC BY-SA 4.0), so keep the credit and license in the footer.
 
 ## Working with the agent
 - The model chooses the tool; Python does the calculations. Do not move calculations into the prompt.

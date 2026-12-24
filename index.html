@@ -1,4 +1,6 @@
 <!DOCTYPE html>
+<!-- Built on the Nerfies project page template, https://github.com/nerfies/nerfies.github.io (CC BY-SA 4.0).
+     Changed for StockAI: right-to-left Hebrew and English text, colors, fonts, content and interactive sections. -->
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8">
@@ -8,7 +10,17 @@
 <meta property="og:title" content="StockAI">
 <meta property="og:description" content="סוכן AI לניהול מלאי והחלטות רכש. אוניברסיטת אריאל.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%232438c9'/%3E%3Crect x='7' y='19' width='18' height='7' fill='%23ffe14a'/%3E%3Crect x='4' y='14' width='24' height='2' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@0.9.1/css/bulma.min.css">
 <style>
+/* From the template's static/css/index.css */
+.link-block a{margin-top:5px;margin-bottom:5px}
+.teaser .hero-body{padding-top:0;padding-bottom:3rem}
+.publication-authors a:hover{text-decoration:underline}
+.author-block{display:inline-block}
+.publication-video{position:relative;width:100%;height:0;padding-bottom:56.25%;overflow:hidden}
+.publication-video video{position:absolute;inset:0;width:100%;height:100%}
+
+/* StockAI */
 /* Fonts: Karantina (headings), IBM Plex Sans Hebrew (text and all digits: Karantina's 8 is easily read as 0) */
 @font-face{font-family:Karantina;font-weight:700;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource/karantina@5/files/karantina-hebrew-700-normal.woff2) format("woff2");unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
 @font-face{font-family:Karantina;font-weight:700;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource/karantina@5/files/karantina-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-002E,U+003A-00FF,U+2011-206F,U+2212}
@@ -29,13 +41,19 @@
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+html{background:var(--paper);overflow-y:auto}
 body{margin:0;background:var(--paper);color:var(--ink);font:400 1.0625rem/1.65 Plex,Arial,sans-serif}
+button,input,select{font-family:inherit}
+pre{background:none;color:inherit;padding:0}
+code{background:none;color:inherit;padding:0;font-size:inherit}
+strong{color:inherit}
 h1,h2,h3,p,ol,ul,dl,dd,figure{margin:0;padding:0}
 ol,ul{list-style:none}
 h1,h2,.big{font-family:Karantina,Plex,sans-serif;font-weight:700;line-height:.88}
 h2{font-size:clamp(3rem,6.5vw,5.25rem)}
 h3{font-size:1.125rem;font-weight:600;line-height:1.4}
-a{color:inherit;text-underline-offset:.22em}
+a{color:inherit;text-decoration:underline;text-underline-offset:.22em}
+a:hover{color:inherit}
 button{font:inherit;color:inherit;cursor:pointer}
 code,pre{font-family:ui-monospace,Menlo,Consolas,monospace;direction:ltr;unicode-bidi:isolate}
 :focus-visible{outline:3px solid var(--marker);outline-offset:3px}
@@ -46,23 +64,28 @@ html[lang=he] .en,html[lang=en] .he{display:none}
 .skip{position:absolute;inset-inline-start:-999px}
 .skip:focus{inset-inline-start:1rem;top:1rem;background:var(--marker);color:var(--ink);padding:.5rem 1rem;z-index:9}
 
-/* ---------- hero ---------- */
-.hero{background:var(--pen);color:#fff;padding-bottom:clamp(2rem,4vw,3.5rem)}
+/* ---------- header (template hero) ---------- */
+.hero,.stock{background:var(--pen);color:#fff}
+.hero :focus-visible,.stock :focus-visible{outline-color:var(--marker)}
+.hero>.wrap{width:100%}
+.hero .hero-body{padding-block:clamp(1.5rem,4vw,3rem)}
+.hero .publication-title{color:#fff;font:700 clamp(6rem,13vw,10.5rem)/.8 Karantina,Plex,sans-serif;margin-bottom:1.25rem}
+.publication-tagline{max-width:40rem;margin:0 auto 1.5rem;font-size:1.25rem;line-height:1.55}
+.publication-authors .author-block{margin-inline:.6rem}
+.publication-authors .author-block:not(:has(a)){text-decoration:none}
+.publication-links{margin-top:1.25rem}
+.publication-links .button{background:#fff;color:var(--ink);border:0;font-weight:600;text-decoration:none;border-radius:0;height:auto;padding:.65rem 1.3rem;margin-inline:.3rem}
+.publication-links .button.main,.publication-links .button:hover{background:var(--marker);color:var(--ink)}
+.wait{font-size:.9375rem;margin-top:.5rem}
 .top{display:flex;align-items:center;gap:1.75rem;padding-block:1.1rem}
-.brand{font:700 2rem/1 Karantina,Plex,sans-serif;text-decoration:none;margin-inline-end:auto}
-.top nav{display:flex;gap:1.75rem}
+.top nav{display:flex;gap:1.75rem;margin-inline-end:auto}
 .top nav a{text-decoration:none}
 .top nav a:hover{text-decoration:underline}
-.lang{background:none;border:1.5px solid #fff;padding:.25rem .8rem;min-height:2.5rem}
+.lang{background:none;border:1.5px solid #fff;padding:.25rem .8rem;min-height:2.5rem;color:#fff}
 .lang:hover{background:#fff;color:var(--pen)}
-.intro{display:grid;grid-template-columns:auto minmax(18rem,30rem);justify-content:space-between;align-items:end;gap:1.5rem 4rem;padding-block:clamp(.75rem,2vw,1.75rem) clamp(1.5rem,3vw,2.25rem)}
-h1{font-size:clamp(5rem,10vw,8.75rem);line-height:.8;text-wrap:balance}
-@media(min-width:75rem){html[lang=he] h1{white-space:nowrap}}
-.intro p{font-size:1.125rem}
-.cta{display:flex;flex-wrap:wrap;gap:.75rem 1.5rem;align-items:center;margin-top:1.1rem}
-.btn{background:var(--marker);color:var(--ink);font-weight:600;text-decoration:none;padding:.65rem 1.3rem}
-.btn:hover{background:#fff}
-.intro .wait{font-size:.9375rem;flex-basis:100%}
+.teaser .subtitle{color:#fff;font-size:1.0625rem;line-height:1.6;margin-top:1rem}
+.stock h2{color:#fff}
+.stock .lead{margin-bottom:2rem}
 
 .stockroom{display:grid;grid-template-columns:minmax(0,1fr) 20rem;gap:1.5rem 2rem}
 .bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.75rem 2rem;margin-bottom:.9rem}
@@ -82,29 +105,29 @@ html[lang=he] .key span.en,html[lang=en] .key span.he{display:none}
 .levels div{display:flex}
 .shelf{display:grid;grid-template-columns:repeat(10,1fr);row-gap:.8rem;direction:ltr}
 .bin{position:relative;height:clamp(4.6rem,10.5vh,6.2rem);border:0;border-bottom:5px solid #fff;background:none;padding:0;color:#fff}
-.bin .box{position:absolute;inset:0 14% 0;display:flex;flex-direction:column-reverse;background:var(--pen-deep);overflow:hidden}
+.bin .fill{position:absolute;inset:0 14% 0;display:flex;flex-direction:column-reverse;background:var(--pen-deep);overflow:hidden}
 .bin .have,.bin .open{transition:height .35s}
 .bin .have{background:#fff}
 .bin .open{background:repeating-linear-gradient(135deg,#fff 0 2px,transparent 2px 6px)}
 /* outline keeps completely empty bins visible as "needs ordering" */
-.bin.low .box{border:2px solid var(--marker)}
+.bin.low .fill{border:2px solid var(--marker)}
 .bin.low .have{background:var(--marker)}
 .bin.low .open{background:repeating-linear-gradient(135deg,var(--marker) 0 2px,transparent 2px 6px)}
 /* the reorder line: one height for every bin, so it runs along the whole shelf */
 .bin::after{content:"";position:absolute;inset-inline:0;bottom:50%;height:3px;background:#fff;box-shadow:0 0 0 1.5px var(--pen);pointer-events:none}
-.bin:hover .box{outline:2px solid #fff;outline-offset:2px}
-.bin[aria-pressed=true] .box{outline:3px solid var(--marker);outline-offset:3px;overflow:visible}
+.bin:hover .fill{outline:2px solid #fff;outline-offset:2px}
+.bin[aria-pressed=true] .fill{outline:3px solid var(--marker);outline-offset:3px;overflow:visible}
 
-.label{background:#fff;color:var(--ink);padding:1.25rem 1.35rem 1.1rem;display:flex;flex-direction:column;align-self:stretch}
-.label .sku{color:var(--soft)}
-.label .name{font-weight:600;font-size:1.25rem;line-height:1.3;direction:ltr;text-align:start}
-html[lang=he] .label .name{text-align:right}
-.label .big{font-size:4.2rem;letter-spacing:-.01em;margin-block:.75rem .35rem}
-.label .big.yes{background:linear-gradient(var(--marker),var(--marker)) 0 62%/100% 55% no-repeat;align-self:flex-start;padding-inline:.12em;margin-inline-start:-.12em}
-.label .why{font-size:.975rem;line-height:1.5}
-.label dl{margin-top:auto;padding-top:.8rem}
-.label dl div{display:flex;justify-content:space-between;border-top:1px solid #cfd5f0;padding-block:.3rem;font-size:.9375rem}
-.label dd{font-weight:600;font-variant-numeric:tabular-nums}
+.tag-card{background:#fff;color:var(--ink);padding:1.25rem 1.35rem 1.1rem;display:flex;flex-direction:column;align-self:stretch}
+.tag-card .sku{color:var(--soft)}
+.tag-card .name{font-weight:600;font-size:1.25rem;line-height:1.3;direction:ltr;text-align:start}
+html[lang=he] .tag-card .name{text-align:right}
+.tag-card .big{font-size:4.2rem;letter-spacing:-.01em;margin-block:.75rem .35rem}
+.tag-card .big.yes{background:linear-gradient(var(--marker),var(--marker)) 0 62%/100% 55% no-repeat;align-self:flex-start;padding-inline:.12em;margin-inline-start:-.12em}
+.tag-card .why{font-size:.975rem;line-height:1.5}
+.tag-card dl{margin-top:auto;padding-top:.8rem}
+.tag-card dl div{display:flex;justify-content:space-between;border-top:1px solid #cfd5f0;padding-block:.3rem;font-size:.9375rem}
+.tag-card dd{font-weight:600;font-variant-numeric:tabular-nums}
 .source{margin-top:1rem;font-size:.9375rem;max-width:75ch}
 
 /* ---------- sections ---------- */
@@ -112,10 +135,10 @@ main section{padding-block:clamp(4rem,8vw,7rem)}
 .lead{max-width:62ch;margin-top:1.1rem;font-size:1.125rem}
 
 .runs{background:var(--mist)}
-.tabs{display:flex;flex-wrap:wrap;gap:.6rem;margin-block:2rem 1.5rem}
-.tabs button{background:none;border:1.5px solid var(--pen);color:var(--pen);padding:.5rem 1rem;text-align:start}
-.tabs button:hover{background:#fff}
-.tabs button[aria-selected=true]{background:var(--pen);color:#fff}
+.runtabs{display:flex;flex-wrap:wrap;gap:.6rem;margin-block:2rem 1.5rem}
+.runtabs button{background:none;border:1.5px solid var(--pen);color:var(--pen);padding:.5rem 1rem;text-align:start}
+.runtabs button:hover{background:#fff}
+.runtabs button[aria-selected=true]{background:var(--pen);color:#fff}
 .trace{counter-reset:s;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#fff}
 .trace li{counter-increment:s;padding:1.5rem 1.4rem 1.7rem;border-inline-start:1px solid #cfd5f0}
 .trace li:first-child{border:0}
@@ -152,6 +175,7 @@ html[lang=he] .sum .f{text-align:right}
 .dots i{aspect-ratio:1;background:var(--pen)}
 .dots i.x{background:var(--marker);border:2px solid var(--ink)}
 .models .time{margin-top:1rem}
+.psucc{font-family:"Cambria Math",Georgia,serif;font-style:italic}
 .compare{margin-top:3.5rem;max-width:52rem}
 .compare img{display:block;width:100%;height:auto;margin-top:1.25rem}
 .compare figcaption{margin-top:1.25rem;max-width:72ch}
@@ -170,12 +194,12 @@ html[lang=he] .sum .f{text-align:right}
 .team ul{display:grid;grid-template-columns:repeat(4,1fr);gap:2rem;margin-top:2rem}
 .team li{border-top:4px solid var(--pen);padding-top:.8rem}
 .team .big{font-size:2.5rem}
-footer{background:var(--pen);color:#fff;padding-block:1.75rem}
-footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem 2rem}
+.footer{background:var(--ink);color:#fff;padding:2.5rem 0}
+.footer p+p{margin-top:.6rem}
 
 @media(max-width:62rem){
   .stockroom{grid-template-columns:1fr}
-  .label dl{margin-top:.5rem}
+  .tag-card dl{margin-top:.5rem}
   .trace{grid-template-columns:1fr 1fr}
   .trace li:nth-child(3){border-inline-start:0}
   .trace li:nth-child(n+3){border-top:1px solid #cfd5f0}
@@ -184,10 +208,10 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem
 }
 @media(max-width:44rem){
   .top nav{display:none}
-  .intro{grid-template-columns:1fr}
+  .top{justify-content:flex-end}
   .shelf{grid-template-columns:repeat(8,1fr)}
   .bin{height:4.4rem}
-  .bin .box{inset-inline:9%}
+  .bin .fill{inset-inline:9%}
   .trace,.no ul,.team ul{grid-template-columns:1fr}
   .trace li{border-inline-start:0;border-top:1px solid #cfd5f0}
   .group{grid-template-columns:1fr;gap:.25rem;margin-bottom:.9rem}
@@ -198,33 +222,65 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem
 <body>
 <a class="skip" href="#runs"><span class="he">דילוג לתוכן</span><span class="en">Skip to content</span></a>
 
-<header class="hero">
+<section class="hero">
   <div class="wrap">
     <div class="top">
-      <a class="brand" href="#">StockAI</a>
       <nav>
+        <a href="#stock"><span class="he">המחסן</span><span class="en">The stockroom</span></a>
         <a href="#runs"><span class="he">איך זה עובד</span><span class="en">How it works</span></a>
         <a href="#results"><span class="he">תוצאות</span><span class="en">Results</span></a>
         <a href="#run"><span class="he">הפעלה</span><span class="en">Run it</span></a>
       </nav>
       <button class="lang" id="lang" type="button">English</button>
     </div>
-
-    <div class="intro">
-      <h1><span class="he">מה להזמין היום?</span><span class="en">What to order today?</span></h1>
-      <div>
-        <p class="he">StockAI הוא סוכן AI למנהלי מחסן. שואלים אותו בעברית, והוא בודק את המלאי, מחשב אם וכמה להזמין ומכין טיוטת רכש לאישור.</p>
-        <p class="en">StockAI is an AI agent for warehouse managers. Ask it a question in Hebrew and it checks the stock, works out whether and how much to order, and drafts a purchase request for approval.</p>
-        <div class="cta">
-          <a class="btn" href="https://stockai-ariel.streamlit.app/"><span class="he">לפתיחת האפליקציה</span><span class="en">Open the live app</span></a>
-          <a class="btn" href="https://github.com/avitalrad/StockAI"><span class="he">לקוד בגיטהאב</span><span class="en">View the code on GitHub</span></a>
-          <p class="wait he">הטעינה הראשונה של האפליקציה עשויה להימשך כמה עשרות שניות.</p>
-          <p class="wait en">The app may take a few tens of seconds to load the first time.</p>
-          <a href="#run"><span class="he">הוראות הפעלה</span><span class="en">Setup instructions</span></a>
+  </div>
+  <div class="hero-body">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered">
+        <div class="column has-text-centered">
+          <h1 class="title is-1 publication-title">StockAI</h1>
+          <p class="publication-tagline he">סוכן AI למנהלי מחסן. שואלים אותו בעברית, והוא בודק את המלאי, מחשב אם וכמה להזמין ומכין טיוטת רכש לאישור.</p>
+          <p class="publication-tagline en">An AI agent for warehouse managers. Ask it a question in Hebrew and it checks the stock, works out whether and how much to order, and drafts a purchase request for approval.</p>
+          <div class="is-size-5 publication-authors">
+            <span class="author-block"><a href="https://github.com/avitalrad"><span class="he">אביטל רדזינר</span><span class="en">Avital Radziner</span></a></span>
+            <span class="author-block"><a href="https://github.com/yona25"><span class="he">איתי יונה</span><span class="en">Itai Yona</span></a></span>
+            <span class="author-block"><a href="https://github.com/Eylon18"><span class="he">אילון אורן</span><span class="en">Eylon Oren</span></a></span>
+            <span class="author-block"><span class="he">אופק נוח</span><span class="en">Ofek Noach</span></span>
+          </div>
+          <div class="publication-authors">
+            <span class="author-block"><span class="he">פרויקט 6 בקורס LLM, אוניברסיטת אריאל, 2026</span><span class="en">Project 6, LLM course, Ariel University, 2026</span></span>
+          </div>
+          <div class="publication-links">
+            <span class="link-block"><a class="external-link button is-normal main" href="https://stockai-ariel.streamlit.app/"><span class="he">לפתיחת האפליקציה</span><span class="en">Open the live app</span></a></span>
+            <span class="link-block" id="report" hidden><a class="external-link button is-normal" href="StockAI-report.pdf"><span class="he">הדוח המלא (PDF)</span><span class="en">Full report (PDF)</span></a></span>
+            <span class="link-block"><a class="external-link button is-normal" href="https://github.com/avitalrad/StockAI"><span class="he">הקוד בגיטהאב</span><span class="en">Code on GitHub</span></a></span>
+            <p class="wait he">הטעינה הראשונה של האפליקציה עשויה להימשך כמה עשרות שניות.</p>
+            <p class="wait en">The app may take a few tens of seconds to load the first time.</p>
+          </div>
         </div>
       </div>
     </div>
+  </div>
+</section>
 
+<section class="hero teaser" id="demo">
+  <div class="container is-max-desktop">
+    <div class="hero-body">
+      <div class="publication-video">
+        <video controls playsinline preload="none" poster="StockAI-demo.jpg" src="StockAI-demo.mp4"></video>
+      </div>
+      <p class="subtitle has-text-centered he">הסוכן מטפל בפריט אחד מההתחלה ועד הסוף, ואיך עבדנו עם AI. בסרטון אין קול, וההסברים מופיעים בכתוביות.</p>
+      <p class="subtitle has-text-centered en">The agent handles one item from start to finish, and how we worked with AI. The video is silent, with captions in Hebrew.</p>
+    </div>
+  </div>
+</section>
+
+<main>
+<section class="stock" id="stock">
+  <div class="wrap">
+    <h2><span class="he">מה להזמין היום?</span><span class="en">What to order today?</span></h2>
+    <p class="lead he">כל תא הוא פריט במחסן. הקו הלבן הוא נקודת ההזמנה, ותא צהוב צריך הזמנה.</p>
+    <p class="lead en">Each bin is an item in the warehouse. The white line is the reorder point, and a yellow bin needs ordering.</p>
     <div class="stockroom">
       <div>
         <div class="bar">
@@ -245,20 +301,19 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem
         </div>
         <div class="shelf" id="shelf"></div>
       </div>
-      <div class="label" id="label" aria-live="polite"></div>
+      <div class="tag-card" id="label" aria-live="polite"></div>
     </div>
     <p class="source he">אלה 40 הפריטים שבנתוני הפרויקט. לחצו על תא כדי לראות את ההחלטה. הנתונים סינתטיים, והחישובים הופקו מהקוד של StockAI.</p>
     <p class="source en">These are the 40 items in the project's data. Select a bin to see its decision. The data is synthetic; the figures come from StockAI's own code.</p>
   </div>
-</header>
+</section>
 
-<main>
 <section class="runs" id="runs">
   <div class="wrap">
     <h2><span class="he">מהשאלה עד ההחלטה</span><span class="en">From question to decision</span></h2>
     <p class="lead he">מודל השפה מבין את השאלה ובוחר כלי. את החישוב עושה קוד Python, ולפני שהתשובה מוצגת הקוד בודק שהמספרים בה תואמים לתוצאות הכלי. אלה שלוש ריצות מתוך יומן ההערכה.</p>
     <p class="lead en">The language model reads the question and picks a tool. Python code does the calculation, and before an answer is shown the code checks that its figures match the tool's results. These are three runs from the evaluation log.</p>
-    <div class="tabs" id="tabs" role="tablist"></div>
+    <div class="runtabs" id="tabs" role="tablist"></div>
     <ol class="trace" id="trace" role="tabpanel" tabindex="0"></ol>
     <p class="meta" id="meta"></p>
   </div>
@@ -313,7 +368,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem
     <p class="lead en">Each square is one question. Yellow marks a question the model failed. We chose GPT-OSS-120B as the default: it is faster, and got one more question right.</p>
     <div class="models" id="models"></div>
     <figure class="compare">
-      <h3><span class="he">שיעור ההצלחה של כל מודל, עם רווחי סמך Wilson ברמת ביטחון של 95%</span><span class="en">Success rate of each model, with 95% Wilson confidence intervals</span></h3>
+      <h3><span class="he">שיעור ההצלחה <bdi class="psucc">P̂<sub>succ</sub></bdi> של כל מודל, עם רווחי סמך Wilson ברמת ביטחון של 95%</span><span class="en">Success rate <bdi class="psucc">P̂<sub>succ</sub></bdi> of each model, with 95% Wilson confidence intervals</span></h3>
       <a href="evaluation/stockai_final_evaluation_e32b0139c9_submission/submission_analysis/comparison.png"><img id="chart" src="evaluation/stockai_final_evaluation_e32b0139c9_submission/submission_analysis/comparison.png" width="2370" height="1505" loading="lazy" alt=""></a>
       <figcaption>
         <p class="he">מודל GPT-OSS-120B נבחר בזכות שיעור הצלחה גבוה יותר (96.7% לעומת 93.3%), זמן תגובה קצר יותר (6.7 לעומת 12.6 שניות) וציון משוקלל גבוה יותר (97.4 לעומת 84.7). עם זאת, רווחי הסמך חופפים, ולכן לא הוכחה עדיפות סטטיסטית מובהקת בשיעור ההצלחה.</p>
@@ -360,10 +415,17 @@ streamlit run app.py</pre>
 </section>
 </main>
 
-<footer><div class="wrap">
-  <span class="he">פרויקט 6 בקורס LLM, אוניברסיטת אריאל, 2026</span><span class="en">Project 6, LLM course, Ariel University, 2026</span>
-  <a href="https://github.com/avitalrad/StockAI/blob/main/ARCHITECTURE.md"><span class="he">מסמך הארכיטקטורה</span><span class="en">Architecture document</span></a>
-</div></footer>
+<footer class="footer">
+  <div class="wrap">
+    <div class="content">
+      <p class="he">העמוד נבנה על בסיס <a href="https://github.com/nerfies/nerfies.github.io">קוד המקור</a> של תבנית <a href="https://nerfies.github.io">Nerfies</a>. שינינו בו את התוכן, העיצוב והכיווניות, והוספנו חלקים אינטראקטיביים.</p>
+      <p class="en">This page is built on the <a href="https://github.com/nerfies/nerfies.github.io">source code</a> of the <a href="https://nerfies.github.io">Nerfies</a> template. We changed the content, design and text direction, and added interactive sections.</p>
+      <p class="he">העמוד מופץ ברישיון <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">Creative Commons Attribution-ShareAlike 4.0</a>, כמו התבנית.</p>
+      <p class="en">Like the template, this page is licensed under <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">Creative Commons Attribution-ShareAlike 4.0</a>.</p>
+      <p><a href="https://github.com/avitalrad/StockAI/blob/main/ARCHITECTURE.md"><span class="he">מסמך הארכיטקטורה</span><span class="en">Architecture document</span></a></p>
+    </div>
+  </div>
+</footer>
 
 <script>
 // [sku, name, on hand, on order, [ROP at 90%, 95%, 99%], EOQ when an order is needed]
@@ -442,7 +504,7 @@ const t = pair => pair[L];
 ITEMS.forEach((it, i) => {
   const b = document.createElement("button");
   b.type = "button"; b.className = "bin";
-  b.innerHTML = '<span class="box"><span class="have"></span><span class="open"></span></span>';
+  b.innerHTML = '<span class="fill"><span class="have"></span><span class="open"></span></span>';
   b.onclick = () => { picked = i; shelf(); };
   $("shelf").append(b);
 });
@@ -513,6 +575,8 @@ $("copy").onclick = async () => {
   catch { getSelection().selectAllChildren($("cmd")); $("copy").textContent = t(["הפקודות מסומנות, אפשר להעתיק","Commands selected, ready to copy"]); }
   setTimeout(() => $("copy").textContent = t(["העתקת הפקודות","Copy commands"]), 2500);
 };
+// The report button appears once StockAI-report.pdf is uploaded next to this page.
+fetch("StockAI-report.pdf", { method: "HEAD" }).then(r => { $("report").hidden = !r.ok; }).catch(() => {});
 let saved = 0; try { saved = +localStorage.getItem("lang") || 0; } catch {}
 setLang(saved ? 1 : 0);
 </script>
