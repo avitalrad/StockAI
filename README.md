@@ -8,6 +8,7 @@ StockAI is an intelligent decision-support agent designed to help managers monit
 - **Avital Radziner** (`avitalrad`)
 - **Itai Yona** (`yona25`)
 - **Eylon Oren** (`Eylon18`)
+- **Ofek Noach**
 
 ## Agent Overview & Architecture
 The agent operates in a structured loop combining a Large Language Model (LLM) with dedicated analytical tools:
