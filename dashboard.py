@@ -2,6 +2,23 @@
 import streamlit as st
 import agent
 
+def order_reason(row):
+    position, rop = int(row["מלאי כולל"]), int(row["נקודת הזמנה"])
+
+    if position == rop:
+        return f"מלאי כולל {position}, בדיוק נקודת ההזמנה"
+
+    return f"מלאי כולל {position}, {rop - position} מתחת לנקודת ההזמנה"
+
+
+def annual_holding_cost():
+    """Yearly cost of holding the units now in the warehouse."""
+    data = agent.items.merge(agent.stock, on="sku")
+    return float(
+        (data["on_hand"] * data["unit_cost"] * data["holding_rate"]).sum()
+    )
+
+
 def render_dashboard():
 
     service_level = st.sidebar.selectbox(
@@ -19,11 +36,17 @@ def render_dashboard():
 
     st.header("סקירת מצב המלאי")
 
-    col1, col2, col3 = st.columns(3)
+    col1, col2, col3, col4 = st.columns(4)
 
     col1.metric("סה״כ פריטים", len(summary))
     col2.metric("פריטים להזמנה", len(recommended))
     col3.metric("רמת שירות", f"{service_level:.0%}")
+    col4.metric(
+        "עלות החזקה שנתית",
+        f"{annual_holding_cost():,.0f}",
+        help="מלאי במחסן × עלות יחידה × שיעור החזקה שנתי, בסכום כל הפריטים. "
+             "ביחידות המטבע של הנתונים."
+    )
 
     st.subheader("פריטים להזמנה היום")
 
@@ -38,9 +61,9 @@ def render_dashboard():
         "recommended_qty": "כמות מומלצת"
     })
 
-    table["סיבה להזמנה"] = (
-        "המלאי הגיע לנקודת ההזמנה או נמוך ממנה"
-    )
+    table["סיבה להזמנה"] = [
+        order_reason(row) for _, row in table.iterrows()
+    ]
 
     table.insert(0, "בחירה", False)
 
@@ -55,6 +78,21 @@ def render_dashboard():
             "בחירה": st.column_config.CheckboxColumn()
         }
     )
+
+    to_review = []
+
+    for _, row in summary.iterrows():
+        if "Insufficient demand history" in row["warnings"]:
+            days = agent.get_demand_stats(row["sku"])["history_days"]
+            to_review.append(f"{row['sku']} – רק {days} ימי היסטוריה")
+        elif "No historical demand" in row["warnings"]:
+            to_review.append(f"{row['sku']} – אין ביקוש היסטורי")
+
+    if to_review:
+        st.warning(
+            "פריטים לבדיקה ידנית: "
+            + " | ".join(to_review)
+        )
 
     selected = edited_table[edited_table["בחירה"]]
 
