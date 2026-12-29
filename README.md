@@ -1,6 +1,6 @@
 # StockAI
 
-**AI Agent for Inventory Management and Replenishment Decisions** (Project 6 — LLM Course, Ariel University).
+**AI Agent for Inventory Management and Replenishment Decisions** (Project 6 — Vibe Coding Course, Ariel University).
 
 StockAI is an intelligent decision-support agent designed to help managers monitor inventory levels, analyze demand patterns, evaluate stockout risks, and generate data-backed replenishment and reorder recommendations.
 
