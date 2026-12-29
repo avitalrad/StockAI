@@ -1,54 +1,31 @@
-\# StockAI — Architecture Diagram
-
-
+# StockAI Architecture
 
 ```mermaid
-
 flowchart TD
+    User["Warehouse manager"] -->|Question in Hebrew| App["Streamlit app<br/>app.py"]
+    App -->|Question and chat history| Agent["Agent loop<br/>agent.py, up to 6 rounds"]
+    Agent <-->|Messages and tool calls| Model["Language model on Groq<br/>GPT-OSS-120B or GPT-OSS-20B"]
 
-&#x20;   User\["User / Inventory Manager\\n(Natural Language Query)"] --> Agent\["StockAI Agent\\n(LLM Reasoning \& Planning Loop)"]
+    subgraph Tools["Tools: Python functions"]
+        T1["get_stock<br/>Stock on hand and open orders"]
+        T2["get_demand_stats<br/>Mean and deviation of past demand"]
+        T3["inventory_policy<br/>Safety stock, ROP, EOQ, order decision"]
+        T4["draft_purchase_request<br/>Draft that waits for approval"]
+    end
 
+    Agent <-->|Arguments and results| Tools
+    Tools --> Data[("CSV files<br/>items, stock, demand")]
+    Agent -->|Checked answer| App
+    App -->|Draft| Approval{"User approves?"}
+    Approval -->|Yes| Saved["Draft saved to CSV"]
+    Approval -->|No| Cancelled["Draft cancelled"]
+```
 
+## How it works
 
-&#x20;   subgraph Tools\["Analytical Tools (Python)"]
+1. The model chooses which tool to run. Python does all the calculations.
+2. The agent runs the tool and returns the result to the model. The loop stops when there is a final answer, an error, or after 6 rounds.
+3. Before an answer is shown, the code checks its figures against the tool results.
+4. A purchase draft is saved only after the user approves it. The agent cannot approve it.
 
-&#x20;       T1\["Inventory Status Checker\\n(Stock on hand, open orders, lead times)"]
-
-&#x20;       T2\["Demand \& Forecast Analyzer\\n(Consumption trends \& variability)"]
-
-&#x20;       T3\["Replenishment Calculator\\n(ROP, safety stock, order quantities)"]
-
-&#x20;   end
-
-
-
-&#x20;   Agent -->|Selects tool \& parameters| T1
-
-&#x20;   Agent -->|Selects tool \& parameters| T2
-
-&#x20;   Agent -->|Selects tool \& parameters| T3
-
-
-
-&#x20;   T1 -->|Structured output| Agent
-
-&#x20;   T2 -->|Structured output| Agent
-
-&#x20;   T3 -->|Structured output| Agent
-
-
-
-&#x20;   Agent --> Response\["Actionable Recommendation\\n(With supporting rationale)"]
-
-
-
-&#x20;   subgraph Eval\["Evaluation Harness"]
-
-&#x20;       Q\["evaluation\_questions.csv\\n(Benchmark questions)"] --> E\["agent\_evaluation..ipynb\\n(Scoring \& verification)"]
-
-&#x20;       E -.->|Tests| Agent
-
-&#x20;   end
-
-
-
+StockAI does not forecast demand.
