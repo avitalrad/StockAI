@@ -1,7 +1,7 @@
 # StockAI: guidelines for AI assistants
 
 ## Purpose
-StockAI is a decision-support agent for warehouse managers (Project 6, LLM course, Ariel University). It answers questions in Hebrew about stock, historical demand, and reordering, and drafts purchase requests for approval. The data is synthetic.
+StockAI is a decision-support agent for warehouse managers (Project 6, Vibe Coding course, Ariel University). It answers questions in Hebrew about stock, historical demand, and reordering, and drafts purchase requests for approval. The data is synthetic.
 
 StockAI does not forecast demand, compare suppliers, or give exact arrival dates. Do not describe it as doing so in code, documentation, or the landing page.
 
