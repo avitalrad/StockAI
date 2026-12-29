@@ -1,4 +1,10 @@
 
+import json
+import math
+import re
+import time
+from types import SimpleNamespace
+
 import streamlit as st
 import agent
 from dashboard import render_dashboard
@@ -13,6 +19,117 @@ st.markdown('\n<style>\n\n[data-testid="stMarkdownContainer"] {\n    direction: 
 
 st.title("📦 StockAI")
 st.subheader("סוכן חכם לניהול מלאי ורכש")
+
+# Groq's free tier limits tokens per minute. On a short 429, wait and repeat
+# the same request, as the evaluation did. Longer limits are reported to the user.
+MAX_ATTEMPTS = 3
+MAX_WAIT_SECONDS = 65
+
+
+class RetryingClient:
+
+    def __init__(self, client):
+        self.client = client
+
+    def with_options(self, **kwargs):
+
+        completions = self.client.with_options(**kwargs).chat.completions
+
+        def create(**request):
+
+            for attempt in range(MAX_ATTEMPTS):
+
+                try:
+                    return completions.create(**request)
+
+                except Exception as error:
+
+                    details = agent.get_api_error_details(error, "retry")
+
+                    if (
+                        details["http_status"] != 429
+                        or attempt == MAX_ATTEMPTS - 1
+                    ):
+                        raise
+
+                    try:
+                        seconds = float(details["retry_after"] or 60)
+                    except (TypeError, ValueError):
+                        seconds = 60
+
+                    if (
+                        not math.isfinite(seconds)
+                        or not 0 <= seconds <= MAX_WAIT_SECONDS
+                    ):
+                        raise
+
+                    time.sleep(seconds + 1)
+
+        return SimpleNamespace(
+            chat=SimpleNamespace(
+                completions=SimpleNamespace(create=create)
+            )
+        )
+
+
+# Streamlit reruns this file, so wrap the client factory only once.
+if not getattr(agent._get_client, "retries_rate_limit", False):
+
+    def get_retrying_client(create_client=agent._get_client):
+        return RetryingClient(create_client())
+
+    get_retrying_client.retries_rate_limit = True
+    agent._get_client = get_retrying_client
+
+
+def needs_tool_check(question, result):
+    """True if an answer about a specific item is not backed by a tool."""
+
+    if (
+        result["status"] not in ("ok", "error")
+        or not re.search(r"SKU-\d+", question, re.IGNORECASE)
+    ):
+        return False
+
+    try:
+        data = json.loads(result["answer"])
+    except (TypeError, ValueError):
+        data = {}
+
+    tool_results = [step.get("result") or {} for step in result["steps"]]
+
+    if data.get("unknown_sku") is True:
+        return not any(item.get("unknown_sku") for item in tool_results)
+
+    if any(data.get(flag) is True for flag in (
+        "unsupported_forecast", "supplier_data_unavailable",
+        "arrival_date_unavailable", "clarification_required"
+    )):
+        return False
+
+    return not tool_results
+
+
+def ask_agent(question, model, history):
+    """Run the agent. In a long chat the model may answer without a tool;
+    in that case ask once more without the history, as in the evaluation."""
+
+    result = agent.run_agent(question, model=model, history=history)
+
+    if history and needs_tool_check(question, result):
+
+        first = result
+        result = agent.run_agent(question, model=model, history=None)
+        result["api_calls"] += first["api_calls"]
+        result["response_time"] = round(
+            result["response_time"] + first["response_time"], 2
+        )
+
+    if result["status"] == "ok" and needs_tool_check(question, result):
+        result["status"] = "unverified"
+
+    return result
+
 
 page = st.sidebar.radio(
     "תפריט ניווט",
@@ -39,7 +156,8 @@ def format_answer_hebrew(result):
     technical_errors = {
         "rate_limit": "הגענו למגבלת השימוש. יש לנסות שוב בהמשך.",
         "max_steps": "הסוכן הגיע למספר הצעדים המרבי.",
-        "error": "אירעה שגיאה בעיבוד התשובה. יש לנסות שוב."
+        "error": "אירעה שגיאה בעיבוד התשובה. יש לנסות שוב.",
+        "unverified": "לא ניתן לאמת את התשובה מול נתוני המלאי. יש לנסות שוב."
     }
 
     if result["status"] != "ok":
@@ -247,7 +365,7 @@ else:
     st.markdown("שאלות לדוגמה")
 
     examples = [
-        "מה מצב המלאי של SKU-015?",
+        "האם צריך להזמין את SKU-026 וכמה יחידות?",
         "מהו מלאי הביטחון של SKU-014?",
         "מה הביקוש הממוצע של SKU-012?"
     ]
@@ -280,12 +398,13 @@ else:
 
         show_message(user_message)
 
-        with st.spinner("הסוכן בודק את נתוני המלאי..."):
+        with st.spinner("הסוכן בודק את נתוני המלאי... בעומס זה עשוי להימשך כדקה."):
 
-            result = agent.run_agent(
+            # Example questions stand alone, so they do not need the history.
+            result = ask_agent(
                 question,
                 model=model,
-                history=history
+                history=None if question == example_question else history
             )
 
         assistant_message = {
