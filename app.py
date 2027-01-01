@@ -110,9 +110,55 @@ def needs_tool_check(question, result):
     return not tool_results
 
 
+def show_tool_data(result):
+    """A list of all items can be too long for the model to format. If the tool
+    did return it, show the tool data instead of an error."""
+
+    if result["status"] not in ("error", "rate_limit") or result["pending_requests"]:
+        return result
+
+    for tool in ("inventory_policy", "get_stock"):
+
+        for step in reversed(result["steps"]):
+
+            data = step.get("result") or {}
+            items = data.get("items") or []
+
+            if step.get("tool") != tool or len(items) < 2:
+                continue
+
+            fields = ["sku", "name", "on_hand", "on_order", "inventory_position"]
+            answer = {}
+
+            if tool == "inventory_policy":
+                items = [item for item in items if item["needs_order"]]
+                fields = ["sku", "name", "inventory_position", "ROP", "recommended_qty"]
+                answer["order_count"] = len(items)
+                level = (step.get("arguments") or {}).get("service_level") or 0.95
+                note = f"אלה הפריטים שצריך להזמין ברמת שירות {level * 100:.0f}%, ישירות מכלי המלאי:"
+            else:
+                note = "אלה נתוני המלאי של כל הפריטים, ישירות מכלי המלאי:"
+
+            answer["items"] = [
+                {field: item[field] for field in fields} for item in items
+            ]
+            result["answer"] = json.dumps(answer, ensure_ascii=False)
+            result["status"] = "ok"
+            result["note"] = note
+            return result
+
+    return result
+
+
 def ask_agent(question, model, history):
     """Run the agent. In a long chat the model may answer without a tool;
     in that case ask once more without the history, as in the evaluation."""
+
+    # Send only the text. Earlier tool data would make the request too long.
+    history = [
+        {"role": message["role"], "content": message["content"]}
+        for message in history or []
+    ]
 
     result = agent.run_agent(question, model=model, history=history)
 
@@ -128,7 +174,7 @@ def ask_agent(question, model, history):
     if result["status"] == "ok" and needs_tool_check(question, result):
         result["status"] = "unverified"
 
-    return result
+    return show_tool_data(result)
 
 
 page = st.sidebar.radio(
@@ -218,7 +264,7 @@ def format_answer_hebrew(result):
 
         return str(value).replace("|", "\\|").replace("\n", " ")
 
-    lines = []
+    lines = [result["note"]] if result.get("note") else []
 
     for flag, notice in notices.items():
         if data.get(flag) is True:
