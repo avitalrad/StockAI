@@ -110,42 +110,89 @@ def needs_tool_check(question, result):
     return not tool_results
 
 
-def show_tool_data(result):
-    """A list of all items can be too long for the model to format. If the tool
-    did return it, show the tool data instead of an error."""
+def show_tool_data(question, result):
+    """The model may fail to format an answer although the tools returned the
+    data. In that case show the tool data itself instead of an error."""
 
-    if result["status"] not in ("error", "rate_limit") or result["pending_requests"]:
+    if result["status"] not in ("error", "rate_limit"):
         return result
 
-    for tool in ("inventory_policy", "get_stock"):
+    asked = set(re.findall(r"SKU-\d+", question.upper()))
+    answer, note = {}, "אלה הנתונים שהכלי החזיר:"
+    records, full_list = [], None
 
-        for step in reversed(result["steps"]):
+    for step in result["steps"]:
 
-            data = step.get("result") or {}
-            items = data.get("items") or []
+        data = step.get("result") or {}
+        items = data.get("items")
 
-            if step.get("tool") != tool or len(items) < 2:
+        if isinstance(items, list) and len(items) > 1:
+
+            if asked:
+                items = [item for item in items if item["sku"] in asked]
+            elif full_list is None or step["tool"] == "inventory_policy":
+                full_list = step
                 continue
 
-            fields = ["sku", "name", "on_hand", "on_order", "inventory_position"]
-            answer = {}
+        elif not isinstance(items, list):
+            # An error counts only if it has a flag that can be explained.
+            items = [] if set(data) <= {"error"} else [data]
 
-            if tool == "inventory_policy":
-                items = [item for item in items if item["needs_order"]]
-                fields = ["sku", "name", "inventory_position", "ROP", "recommended_qty"]
-                answer["order_count"] = len(items)
-                level = (step.get("arguments") or {}).get("service_level") or 0.95
-                note = f"אלה הפריטים שצריך להזמין ברמת שירות {level * 100:.0f}%, ישירות מכלי המלאי:"
+        for item in items:
+
+            item = {key: value for key, value in item.items() if value is not None}
+            same = next((old for old in records if
+                         old["data"].get("sku") == item.get("sku")
+                         and step["tool"] not in old["tools"]), None)
+
+            if same:
+                same["data"].update(item)
+                same["tools"].append(step["tool"])
             else:
-                note = "אלה נתוני המלאי של כל הפריטים, ישירות מכלי המלאי:"
+                records.append({"data": item, "tools": [step["tool"]]})
 
-            answer["items"] = [
-                {field: item[field] for field in fields} for item in items
-            ]
-            result["answer"] = json.dumps(answer, ensure_ascii=False)
-            result["status"] = "ok"
-            result["note"] = note
-            return result
+    if result["pending_requests"]:
+
+        drafts = [
+            {"sku": draft["sku"], "qty": draft["qty"]}
+            for draft in result["pending_requests"]
+        ]
+        answer = drafts[0] if len(drafts) == 1 else {"items": drafts}
+        note = None
+
+    elif full_list:
+
+        items = full_list["result"]["items"]
+        fields = ["sku", "name", "on_hand", "on_order", "inventory_position"]
+        note = "אלה נתוני המלאי של כל הפריטים, ישירות מכלי המלאי:"
+
+        if full_list["tool"] == "inventory_policy":
+            items = [item for item in items if item["needs_order"]]
+            fields = ["sku", "name", "inventory_position", "ROP", "recommended_qty"]
+            answer["order_count"] = len(items)
+            level = (full_list.get("arguments") or {}).get("service_level") or 0.95
+            note = f"אלה הפריטים שצריך להזמין ברמת שירות {level * 100:.0f}%, ישירות מכלי המלאי:"
+
+        answer["items"] = [{field: item[field] for field in fields} for item in items]
+
+    elif len(records) == 1:
+        answer = records[0]["data"]
+
+        if "error" in answer:
+            note = None
+
+    elif records:
+        answer = {"items": [record["data"] for record in records]}
+
+        for record in records:
+            for flag in ("unknown_sku", "invalid_service_level", "invalid_days", "invalid_qty"):
+                if record["data"].get(flag):
+                    answer[flag] = True
+
+    if answer:
+        result["answer"] = json.dumps(answer, ensure_ascii=False)
+        result["status"] = "ok"
+        result["note"] = note
 
     return result
 
@@ -162,7 +209,14 @@ def ask_agent(question, model, history):
 
     result = agent.run_agent(question, model=model, history=history)
 
-    if history and needs_tool_check(question, result):
+    # Ask again if the model failed before any tool returned data.
+    failed_early = (
+        result["status"] == "error"
+        and not result["steps"]
+        and (history or (result.get("api_error") or {}).get("stage") == "tools")
+    )
+
+    if failed_early or (history and needs_tool_check(question, result)):
 
         first = result
         result = agent.run_agent(question, model=model, history=None)
@@ -174,7 +228,7 @@ def ask_agent(question, model, history):
     if result["status"] == "ok" and needs_tool_check(question, result):
         result["status"] = "unverified"
 
-    return show_tool_data(result)
+    return show_tool_data(question, result)
 
 
 page = st.sidebar.radio(
@@ -202,7 +256,7 @@ def format_answer_hebrew(result):
     technical_errors = {
         "rate_limit": "הגענו למגבלת השימוש. יש לנסות שוב בהמשך.",
         "max_steps": "הסוכן הגיע למספר הצעדים המרבי.",
-        "error": "אירעה שגיאה בעיבוד התשובה. יש לנסות שוב.",
+        "error": "לא הצלחתי לענות על השאלה הזו. אפשר לשאול על פריט מסוים, למשל: מה מצב המלאי של SKU-026? או: מה צריך להזמין היום? כל הפריטים מופיעים גם בדשבורד.",
         "unverified": "לא ניתן לאמת את התשובה מול נתוני המלאי. יש לנסות שוב."
     }
 
